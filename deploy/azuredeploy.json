@@ -1,0 +1,1179 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "DomainLab v1.0.0: create a new AD DS lab or add domain members to an existing lab without redeploying its infrastructure."
+  },
+  "parameters": {
+    "location": {
+      "type": "string"
+    },
+    "domainName": {
+      "type": "string"
+    },
+    "netbiosName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Short domain name, required only when creating a new forest; ignored for an existing lab."
+      }
+    },
+    "dcName": {
+      "type": "string",
+      "defaultValue": "DC1"
+    },
+    "dcOs": {
+      "type": "string",
+      "allowedValues": [
+        "2025-datacenter-g2",
+        "2022-datacenter-g2",
+        "2025-datacenter-azure-edition",
+        "2022-datacenter-azure-edition"
+      ],
+      "defaultValue": "2025-datacenter-g2"
+    },
+    "dcSize": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "adminUsername": {
+      "type": "string"
+    },
+    "adminPassword": {
+      "type": "secureString",
+      "minLength": 12,
+      "maxLength": 123
+    },
+    "vnetCidr": {
+      "type": "string",
+      "defaultValue": "10.10.0.0/16"
+    },
+    "dcPrivateIp": {
+      "type": "string",
+      "defaultValue": "10.10.10.10"
+    },
+    "serversCount": {
+      "type": "int",
+      "minValue": 0,
+      "maxValue": 5
+    },
+    "server1ComputerName": {
+      "type": "string",
+      "defaultValue": "SRV1"
+    },
+    "server1Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "2025-datacenter-g2",
+        "2022-datacenter-g2",
+        "2025-datacenter-azure-edition",
+        "2022-datacenter-azure-edition"
+      ]
+    },
+    "server1Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "server2ComputerName": {
+      "type": "string",
+      "defaultValue": "SRV2"
+    },
+    "server2Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "2025-datacenter-g2",
+        "2022-datacenter-g2",
+        "2025-datacenter-azure-edition",
+        "2022-datacenter-azure-edition"
+      ]
+    },
+    "server2Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "server3ComputerName": {
+      "type": "string",
+      "defaultValue": "SRV3"
+    },
+    "server3Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "2025-datacenter-g2",
+        "2022-datacenter-g2",
+        "2025-datacenter-azure-edition",
+        "2022-datacenter-azure-edition"
+      ]
+    },
+    "server3Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "server4ComputerName": {
+      "type": "string",
+      "defaultValue": "SRV4"
+    },
+    "server4Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "2025-datacenter-g2",
+        "2022-datacenter-g2",
+        "2025-datacenter-azure-edition",
+        "2022-datacenter-azure-edition"
+      ]
+    },
+    "server4Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "server5ComputerName": {
+      "type": "string",
+      "defaultValue": "SRV5"
+    },
+    "server5Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "2025-datacenter-g2",
+        "2022-datacenter-g2",
+        "2025-datacenter-azure-edition",
+        "2022-datacenter-azure-edition"
+      ]
+    },
+    "server5Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "clientsCount": {
+      "type": "int",
+      "minValue": 0,
+      "maxValue": 5
+    },
+    "client1ComputerName": {
+      "type": "string",
+      "defaultValue": "CL1"
+    },
+    "client1Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "win11-26h2-pro",
+        "win11-26h2-ent",
+        "win11-25h2-pro",
+        "win11-25h2-ent"
+      ]
+    },
+    "client1Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "client2ComputerName": {
+      "type": "string",
+      "defaultValue": "CL2"
+    },
+    "client2Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "win11-26h2-pro",
+        "win11-26h2-ent",
+        "win11-25h2-pro",
+        "win11-25h2-ent"
+      ]
+    },
+    "client2Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "client3ComputerName": {
+      "type": "string",
+      "defaultValue": "CL3"
+    },
+    "client3Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "win11-26h2-pro",
+        "win11-26h2-ent",
+        "win11-25h2-pro",
+        "win11-25h2-ent"
+      ]
+    },
+    "client3Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "client4ComputerName": {
+      "type": "string",
+      "defaultValue": "CL4"
+    },
+    "client4Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "win11-26h2-pro",
+        "win11-26h2-ent",
+        "win11-25h2-pro",
+        "win11-25h2-ent"
+      ]
+    },
+    "client4Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "client5ComputerName": {
+      "type": "string",
+      "defaultValue": "CL5"
+    },
+    "client5Os": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "win11-26h2-pro",
+        "win11-26h2-ent",
+        "win11-25h2-pro",
+        "win11-25h2-ent"
+      ]
+    },
+    "client5Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "dsrmPassword": {
+      "type": "secureString",
+      "metadata": {
+        "description": "DSRM password: 8–123 characters, distinct from admin password. Required when creating any domain controller."
+      },
+      "maxLength": 123,
+      "defaultValue": ""
+    },
+    "clientLicenseConfirmed": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Confirm actual Windows client licensing eligibility before deploying any client VM."
+      }
+    },
+    "windowsServerHybridBenefit": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable Azure Hybrid Benefit for the domain controller and all member servers. Select only with sufficient eligible licenses for all server VMs."
+      }
+    },
+    "existingLab": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Reuse a ready tiered DomainLab (v1.0.0 or later), adding only the requested new machines; optionally add an additional domain controller."
+      }
+    },
+    "bastionSubnetCidr": {
+      "type": "string",
+      "defaultValue": "10.10.3.0/26",
+      "metadata": {
+        "description": "Dedicated AzureBastionSubnet CIDR. Must be /26 or larger, within the VNet and not overlap the lab subnet."
+      }
+    },
+    "tier0Cidr": {
+      "type": "string",
+      "defaultValue": "10.10.10.0/24"
+    },
+    "tier1Cidr": {
+      "type": "string",
+      "defaultValue": "10.10.1.0/24"
+    },
+    "tier2Cidr": {
+      "type": "string",
+      "defaultValue": "10.10.2.0/24"
+    },
+    "dc2Name": {
+      "type": "string",
+      "defaultValue": "DC2"
+    },
+    "dc2PrivateIp": {
+      "type": "string",
+      "defaultValue": "10.10.10.11"
+    },
+    "dc2Size": {
+      "type": "string",
+      "defaultValue": "Standard_E2s_v6"
+    },
+    "dc2Os": {
+      "type": "string",
+      "defaultValue": "2025-datacenter-g2",
+      "allowedValues": [
+        "2025-datacenter-g2",
+        "2022-datacenter-g2",
+        "2025-datacenter-azure-edition",
+        "2022-datacenter-azure-edition"
+      ]
+    },
+    "deployDc2": {
+      "type": "bool",
+      "defaultValue": false
+    }
+  },
+  "variables": {
+    "servers": "[take(createArray(createObject('subnetName', 'Tier1', 'computerName', parameters('server1ComputerName'), 'os', parameters('server1Os'), 'size', parameters('server1Size')), createObject('subnetName', 'Tier1', 'computerName', parameters('server2ComputerName'), 'os', parameters('server2Os'), 'size', parameters('server2Size')), createObject('subnetName', 'Tier1', 'computerName', parameters('server3ComputerName'), 'os', parameters('server3Os'), 'size', parameters('server3Size')), createObject('subnetName', 'Tier1', 'computerName', parameters('server4ComputerName'), 'os', parameters('server4Os'), 'size', parameters('server4Size')), createObject('subnetName', 'Tier1', 'computerName', parameters('server5ComputerName'), 'os', parameters('server5Os'), 'size', parameters('server5Size'))), parameters('serversCount'))]",
+    "clients": "[take(createArray(createObject('subnetName', 'Tier2', 'computerName', parameters('client1ComputerName'), 'os', parameters('client1Os'), 'size', parameters('client1Size')), createObject('subnetName', 'Tier2', 'computerName', parameters('client2ComputerName'), 'os', parameters('client2Os'), 'size', parameters('client2Size')), createObject('subnetName', 'Tier2', 'computerName', parameters('client3ComputerName'), 'os', parameters('client3Os'), 'size', parameters('client3Size')), createObject('subnetName', 'Tier2', 'computerName', parameters('client4ComputerName'), 'os', parameters('client4Os'), 'size', parameters('client4Size')), createObject('subnetName', 'Tier2', 'computerName', parameters('client5ComputerName'), 'os', parameters('client5Os'), 'size', parameters('client5Size'))), parameters('clientsCount'))]",
+    "vnetName": "domainlab-vnet",
+    "natName": "domainlab-nat",
+    "natPublicIpName": "domainlab-nat-pip",
+    "bastionName": "domainlab-bastion",
+    "dcNicName": "[concat(parameters('dcName'), '-nic')]",
+    "members": "[concat(variables('servers'), variables('clients'))]",
+    "clientLicenseTypes": {
+      "confirmed": "Windows_Client"
+    },
+    "bastionPublicIpName": "domainlab-bastion-pip",
+    "dc2NicName": "[concat(variables('dc2ResourceName'), '-nic')]",
+    "dc2ResourceName": "[if(parameters('deployDc2'), parameters('dc2Name'), concat(parameters('dcName'), '-unused-replica-placeholder'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('natPublicIpName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "publicIPAllocationMethod": "Static",
+        "publicIPAddressVersion": "IPv4"
+      },
+      "sku": {
+        "name": "Standard"
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('bastionPublicIpName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "publicIPAllocationMethod": "Static",
+        "publicIPAddressVersion": "IPv4"
+      },
+      "sku": {
+        "name": "Standard"
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/natGateways",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('natName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "publicIpAddresses": [
+          {
+            "id": "[resourceId('Microsoft.Network/publicIPAddresses', variables('natPublicIpName'))]"
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/publicIPAddresses', variables('natPublicIpName'))]"
+      ],
+      "sku": {
+        "name": "Standard"
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2025-05-01",
+      "name": "domainlab-tier0-nsg",
+      "location": "[parameters('location')]",
+      "properties": {
+        "securityRules": []
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2025-05-01",
+      "name": "domainlab-tier1-nsg",
+      "location": "[parameters('location')]",
+      "properties": {
+        "securityRules": []
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2025-05-01",
+      "name": "domainlab-tier2-nsg",
+      "location": "[parameters('location')]",
+      "properties": {
+        "securityRules": []
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('vnetName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "addressSpace": {
+          "addressPrefixes": [
+            "[parameters('vnetCidr')]"
+          ]
+        },
+        "subnets": [
+          {
+            "name": "Tier0",
+            "properties": {
+              "addressPrefix": "[parameters('tier0Cidr')]",
+              "defaultOutboundAccess": false,
+              "natGateway": {
+                "id": "[resourceId('Microsoft.Network/natGateways', variables('natName'))]"
+              },
+              "networkSecurityGroup": {
+                "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier0-nsg')]"
+              }
+            }
+          },
+          {
+            "name": "Tier1",
+            "properties": {
+              "addressPrefix": "[parameters('tier1Cidr')]",
+              "defaultOutboundAccess": false,
+              "natGateway": {
+                "id": "[resourceId('Microsoft.Network/natGateways', variables('natName'))]"
+              },
+              "networkSecurityGroup": {
+                "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier1-nsg')]"
+              }
+            }
+          },
+          {
+            "name": "Tier2",
+            "properties": {
+              "addressPrefix": "[parameters('tier2Cidr')]",
+              "defaultOutboundAccess": false,
+              "natGateway": {
+                "id": "[resourceId('Microsoft.Network/natGateways', variables('natName'))]"
+              },
+              "networkSecurityGroup": {
+                "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier2-nsg')]"
+              }
+            }
+          },
+          {
+            "name": "AzureBastionSubnet",
+            "properties": {
+              "addressPrefix": "[parameters('bastionSubnetCidr')]"
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/natGateways', variables('natName'))]",
+        "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier0-nsg')]",
+        "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier1-nsg')]",
+        "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier2-nsg')]"
+      ],
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/bastionHosts",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('bastionName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "ipConfigurations": [
+          {
+            "name": "bastionIpConfiguration",
+            "properties": {
+              "privateIPAllocationMethod": "Dynamic",
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'AzureBastionSubnet')]"
+              },
+              "publicIPAddress": {
+                "id": "[resourceId('Microsoft.Network/publicIPAddresses', variables('bastionPublicIpName'))]"
+              }
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks', variables('vnetName'))]",
+        "[resourceId('Microsoft.Network/publicIPAddresses', variables('bastionPublicIpName'))]"
+      ],
+      "sku": {
+        "name": "Basic"
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('dcNicName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "ipConfigurations": [
+          {
+            "name": "ipconfig1",
+            "properties": {
+              "privateIPAllocationMethod": "Static",
+              "privateIPAddress": "[parameters('dcPrivateIp')]",
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'Tier0')]"
+              }
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks', variables('vnetName'))]"
+      ],
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2025-04-01",
+      "name": "[parameters('dcName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkInterfaces', variables('dcNicName'))]"
+      ],
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "[parameters('dcSize')]"
+        },
+        "osProfile": {
+          "computerName": "[parameters('dcName')]",
+          "adminUsername": "[parameters('adminUsername')]",
+          "adminPassword": "[parameters('adminPassword')]",
+          "windowsConfiguration": {
+            "provisionVMAgent": true,
+            "enableAutomaticUpdates": true
+          }
+        },
+        "storageProfile": {
+          "imageReference": {
+            "publisher": "MicrosoftWindowsServer",
+            "offer": "WindowsServer",
+            "sku": "[parameters('dcOs')]",
+            "version": "latest"
+          },
+          "osDisk": {
+            "createOption": "FromImage",
+            "managedDisk": {
+              "storageAccountType": "Premium_LRS"
+            },
+            "deleteOption": "Delete"
+          },
+          "dataDisks": [
+            {
+              "lun": 0,
+              "name": "[concat(parameters('dcName'), '-adds-data')]",
+              "createOption": "Empty",
+              "diskSizeGB": 10,
+              "caching": "None",
+              "managedDisk": {
+                "storageAccountType": "StandardSSD_LRS"
+              },
+              "deleteOption": "Delete"
+            }
+          ]
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', variables('dcNicName'))]",
+              "properties": {
+                "primary": true,
+                "deleteOption": "Delete"
+              }
+            }
+          ]
+        },
+        "diagnosticsProfile": {
+          "bootDiagnostics": {
+            "enabled": true
+          }
+        },
+        "licenseType": "[if(parameters('windowsServerHybridBenefit'), 'Windows_Server', 'None')]"
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines/runCommands",
+      "apiVersion": "2024-11-01",
+      "name": "[concat(parameters('dcName'), '/InstallADDS')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/virtualMachines', parameters('dcName'))]"
+      ],
+      "properties": {
+        "source": {
+          "script": "param(\n    [Parameter(Mandatory)][string]$DomainName,\n    [string]$NetBIOSName = '',\n    [Parameter(Mandatory)][string]$AdminUsername,\n    [Parameter(Mandatory)][string]$PrivateIp,\n    [Parameter(Mandatory)][string]$AdminPassword,\n    [Parameter(Mandatory)][string]$DsrmPassword,\n    [string]$PrimaryDcName,\n    [string]$PrimaryDcIp\n)\n\n$ErrorActionPreference = 'Stop'\n$isReplica = -not [string]::IsNullOrWhiteSpace($PrimaryDcIp)\nif (-not $isReplica -and [string]::IsNullOrWhiteSpace($NetBIOSName)) { throw 'A NetBIOS domain name is required when creating a new forest.' }\nif ($isReplica -and ($PrivateIp -eq $PrimaryDcIp -or $env:COMPUTERNAME -ieq $PrimaryDcName)) { throw 'The two domain controllers must have distinct names and IP addresses.' }\n# Enforce the lab's password length/complexity policy even for direct ARM deployments.\n$passwordPattern = '^(?=.{12,123}$)(?:(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*[0-9])(?=.*[\\W_])|(?=.*[A-Z])(?=.*[0-9])(?=.*[\\W_])).+$'\nif (-not [regex]::IsMatch($AdminPassword, $passwordPattern)) {\n    throw 'The administrator password must contain 12 to 123 characters and at least three character classes.'\n}\n$dsrmPattern = $passwordPattern.Replace('{12,123}', '{8,123}')\nif (-not [regex]::IsMatch($DsrmPassword, $dsrmPattern)) {\n    throw 'The DSRM password must contain 8 to 123 characters and at least three character classes.'\n}\nif ($AdminPassword -ceq $DsrmPassword) {\n    throw 'The DSRM password must be different from the administrator password.'\n}\n\n# On a fresh VM this account is local; it becomes a domain account.\n$computer = Get-CimInstance Win32_ComputerSystem\nif ($computer.DomainRole -ge 4) {\n    if ($computer.Domain -ne $DomainName) {\n        throw 'This VM is already a domain controller for another domain.'\n    }\n    Write-Output 'Already a domain controller for the requested domain.'\n    return\n}\nif ($computer.PartOfDomain) {\n    throw 'This VM is already joined to a domain. Use a fresh lab VM.'\n}\n\n$result = Install-WindowsFeature AD-Domain-Services -IncludeManagementTools\nif (-not $result.Success -or $result.RestartNeeded -eq 'Yes') {\n    throw 'AD DS role installation failed or requires a preliminary reboot.'\n}\nImport-Module ADDSDeployment\nImport-Module ActiveDirectory\n\n# The only blank, non-system 10 GiB disk must be the dedicated persistent AD DS disk.\n# Never initialize the OS or temporary disk, and fail rather than guess if ambiguous.\n$disks = @(Get-Disk | Where-Object { $_.PartitionStyle -eq 'RAW' -and -not $_.IsBoot -and -not $_.IsSystem -and [math]::Abs($_.Size - 10GB) -lt 1MB })\nif ($disks.Count -ne 1) { throw 'Expected exactly one blank 10 GiB AD DS data disk. Inspect the attached disks.' }\n$disk = $disks[0]\nif ($disk.IsOffline) { Set-Disk -Number $disk.Number -IsOffline $false }\nif ($disk.IsReadOnly) { Set-Disk -Number $disk.Number -IsReadOnly $false }\nInitialize-Disk -Number $disk.Number -PartitionStyle GPT -ErrorAction Stop\n# Prefer F:; if it is already used, select another unused drive letter.\n$letter = @('F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z') | Where-Object { -not (Get-PSDrive -Name $_ -ErrorAction SilentlyContinue) -and -not (Get-Volume -DriveLetter $_ -ErrorAction SilentlyContinue) } | Select-Object -First 1\nif (-not $letter) { throw 'No available drive letter for the AD DS data disk.' }\n$partition = New-Partition -DiskNumber $disk.Number -UseMaximumSize -DriveLetter $letter\n$partition | Format-Volume -FileSystem NTFS -NewFileSystemLabel 'ADDS' -Confirm:$false | Out-Null\n$root = \"${letter}:\\\"\n$databasePath = Join-Path $root 'NTDS'\n$logPath = Join-Path $root 'Logs'\n$sysvolPath = Join-Path $root 'SYSVOL'\n# Replica DC must use the first DC for DNS until initial AD replication completes.\nif ($isReplica) {\n    $interface = Get-NetIPAddress -IPAddress $PrivateIp -AddressFamily IPv4 -ErrorAction Stop | Select-Object -First 1\n    Set-DnsClientServerAddress -InterfaceIndex $interface.InterfaceIndex -ServerAddresses $PrimaryDcIp\n    Clear-DnsClientCache\n    $secureAdmin = ConvertTo-SecureString $AdminPassword -AsPlainText -Force\n    $credential = New-Object System.Management.Automation.PSCredential (\"$AdminUsername@$DomainName\", $secureAdmin)\n    $sourceDc = \"$PrimaryDcName.$DomainName\"\n    $deadline = (Get-Date).AddMinutes(30)\n    $ready = $false\n    while ((Get-Date) -lt $deadline) {\n        try {\n            Resolve-DnsName -Name \"_ldap._tcp.dc._msdcs.$DomainName\" -Type SRV -Server $PrimaryDcIp -ErrorAction Stop | Out-Null\n            $domain = Get-ADDomain -Identity $DomainName -Server $sourceDc -Credential $credential -ErrorAction Stop\n            $user = Get-ADUser -Identity $AdminUsername -Server $sourceDc -Credential $credential -ErrorAction Stop\n            $groupSid = \"$($domain.DomainSID.Value)-512\"\n            $admins = Get-ADGroupMember -Identity $groupSid -Server $sourceDc -Credential $credential -ErrorAction Stop\n            if ($admins | Where-Object SID -eq $user.SID) {\n                if (Test-NetConnection -ComputerName $sourceDc -Port 445 -InformationLevel Quiet -WarningAction SilentlyContinue) { $ready = $true; break }\n            }\n        }\n        catch { }\n        Start-Sleep -Seconds 30\n    }\n    if (-not $ready) { throw 'The primary domain controller did not become ready for replication.' }\n}\n\n# Only non-secret values are stored for the post-reboot task.\n$folder = Join-Path $env:ProgramData 'DomainLab'\nif (Test-Path $folder) { throw 'A previous DomainLab setup directory exists. Use a fresh lab VM or inspect the previous installation.' }\nNew-Item -ItemType Directory -Path $folder -Force | Out-Null\n# Protect the elevated startup script against modification by standard users.\n& icacls.exe $folder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null\nif ($LASTEXITCODE -ne 0) { throw 'Unable to protect the DomainLab task directory.' }\n$settings = @{\n    DomainName = $DomainName\n    AdminUsername = $AdminUsername\n    PrivateIp = $PrivateIp\n    PrimaryDcIp = $PrimaryDcIp\n}\n$settings | ConvertTo-Json | Set-Content (Join-Path $folder 'settings.json') -Encoding UTF8\n$statePath = Join-Path $folder 'state.txt'\nSet-Content $statePath 'PROMOTION_IN_PROGRESS'\n\n# The task runs as SYSTEM after reboot, not as the administrator.\n$completeScript = @'\n$ErrorActionPreference = 'Stop'\n$folder = Join-Path $env:ProgramData 'DomainLab'\n$settings = Get-Content (Join-Path $folder 'settings.json') -Raw | ConvertFrom-Json\n$state = Join-Path $folder 'state.txt'\n$deadline = (Get-Date).AddMinutes(20)\n\nwhile ((Get-Date) -lt $deadline) {\n    try {\n        $domain = Get-ADDomain -Identity $settings.DomainName -Server localhost\n        if ((Get-Service NTDS).Status -ne 'Running' -or\n            (Get-Service DNS).Status -ne 'Running') {\n            throw 'Waiting for Active Directory and DNS.'\n        }\n        Get-SmbShare -Name SYSVOL -ErrorAction Stop | Out-Null\n        Get-SmbShare -Name NETLOGON -ErrorAction Stop | Out-Null\n\n        # Use the Azure recursive resolver for external and Azure names.\n        Set-DnsServerForwarder -IPAddress '168.63.129.16' -ErrorAction Stop\n        $interface = Get-NetIPAddress -IPAddress $settings.PrivateIp -AddressFamily IPv4 -ErrorAction Stop | Select-Object -First 1\n        if ($settings.PrimaryDcIp) {\n            Set-DnsClientServerAddress -InterfaceIndex $interface.InterfaceIndex -ServerAddresses @($settings.PrimaryDcIp, $settings.PrivateIp)\n        } else {\n            Set-DnsClientServerAddress -InterfaceIndex $interface.InterfaceIndex -ServerAddresses $settings.PrivateIp\n        }\n        Clear-DnsClientCache\n        Resolve-DnsName -Name (\"_ldap._tcp.dc._msdcs.\" + $settings.DomainName) -Type SRV -Server $settings.PrivateIp -ErrorAction Stop | Out-Null\n\n        # The custom Azure local admin is migrated into AD on the first DC.\n        # Explicitly ensure it belongs to Domain Admins (RID 512).\n        $account = Get-ADUser -Identity $settings.AdminUsername -Server localhost\n        $groupSid = \"$($domain.DomainSID.Value)-512\"\n        $group = Get-ADGroup -Identity $groupSid -Server localhost\n        if (-not $settings.PrimaryDcIp -and -not (Get-ADGroupMember -Identity $group -Server localhost | Where-Object SID -eq $account.SID)) {\n            Add-ADGroupMember -Identity $group -Members $account -Server localhost\n        }\n        Set-Content $state 'READY'\n        Unregister-ScheduledTask -TaskName 'DomainLab-CompleteADDS' -Confirm:$false\n        exit 0\n    }\n    catch {\n        # No credentials are passed to, or printed by, this task.\n        Set-Content $state ('WAITING: ' + $_.Exception.Message)\n        Start-Sleep -Seconds 20\n    }\n}\nSet-Content $state 'FAILED: Active Directory did not become ready within 20 minutes.'\nexit 1\n'@\n$completePath = Join-Path $folder 'Complete-ADDS.ps1'\nSet-Content $completePath $completeScript -Encoding UTF8\n$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"' + $completePath + '\"')\n$trigger = New-ScheduledTaskTrigger -AtStartup\n$taskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)\nRegister-ScheduledTask -TaskName 'DomainLab-CompleteADDS' -Action $action -Trigger $trigger -Settings $taskSettings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null\n\n# Do not reboot while the Azure Run Command is still executing.\n$secureDsrm = ConvertTo-SecureString $DsrmPassword -AsPlainText -Force\n$paths = @{\n    DatabasePath = $databasePath\n    LogPath = $logPath\n    SysvolPath = $sysvolPath\n}\nif ($isReplica) {\n    Install-ADDSDomainController -DomainName $DomainName -Credential $credential -ReplicationSourceDC $sourceDc -InstallDns -CreateDnsDelegation:$false -SafeModeAdministratorPassword $secureDsrm -NoRebootOnCompletion:$true -Force @paths -ErrorAction Stop | Out-Null\n} else {\n    # Use the 2016 functional level so Server 2022 and 2025 DCs can coexist.\n    Install-ADDSForest -DomainName $DomainName -DomainNetbiosName $NetBIOSName -ForestMode WinThreshold -DomainMode WinThreshold -InstallDNS -CreateDnsDelegation:$false -SafeModeAdministratorPassword $secureDsrm -NoRebootOnCompletion:$true -Force @paths -ErrorAction Stop | Out-Null\n}\nSet-Content $statePath 'REBOOT_PENDING'\n& shutdown.exe /r /t 120 /c 'DomainLab: restart required to complete AD DS promotion'\nif ($LASTEXITCODE -ne 0) { throw 'Unable to schedule the required reboot.' }\nWrite-Output 'AD DS promotion initiated. Reboot scheduled; see DomainLab state.txt after startup.'\n"
+        },
+        "parameters": [
+          {
+            "name": "DomainName",
+            "value": "[parameters('domainName')]"
+          },
+          {
+            "name": "NetBIOSName",
+            "value": "[parameters('netbiosName')]"
+          },
+          {
+            "name": "AdminUsername",
+            "value": "[parameters('adminUsername')]"
+          },
+          {
+            "name": "PrivateIp",
+            "value": "[parameters('dcPrivateIp')]"
+          }
+        ],
+        "protectedParameters": [
+          {
+            "name": "AdminPassword",
+            "value": "[parameters('adminPassword')]"
+          },
+          {
+            "name": "DsrmPassword",
+            "value": "[parameters('dsrmPassword')]"
+          }
+        ],
+        "timeoutInSeconds": 3600,
+        "asyncExecution": false,
+        "treatFailureAsDeploymentFailure": true
+      },
+      "condition": "[not(parameters('existingLab'))]"
+    },
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('dc2NicName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "ipConfigurations": [
+          {
+            "name": "ipconfig1",
+            "properties": {
+              "privateIPAllocationMethod": "Static",
+              "privateIPAddress": "[parameters('dc2PrivateIp')]",
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'Tier0')]"
+              }
+            }
+          }
+        ],
+        "dnsSettings": {
+          "dnsServers": [
+            "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/networkInterfaces', variables('dcNicName')), '2025-05-01').ipConfigurations[0].properties.privateIPAddress, parameters('dcPrivateIp'))]"
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'ConfigureDomainDns')]"
+      ],
+      "condition": "[parameters('deployDc2')]"
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2025-04-01",
+      "name": "[variables('dc2ResourceName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkInterfaces', variables('dc2NicName'))]"
+      ],
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "[parameters('dc2Size')]"
+        },
+        "osProfile": {
+          "computerName": "[parameters('dc2Name')]",
+          "adminUsername": "[parameters('adminUsername')]",
+          "adminPassword": "[parameters('adminPassword')]",
+          "windowsConfiguration": {
+            "provisionVMAgent": true,
+            "enableAutomaticUpdates": true
+          }
+        },
+        "storageProfile": {
+          "imageReference": {
+            "publisher": "MicrosoftWindowsServer",
+            "offer": "WindowsServer",
+            "sku": "[parameters('dc2Os')]",
+            "version": "latest"
+          },
+          "osDisk": {
+            "createOption": "FromImage",
+            "managedDisk": {
+              "storageAccountType": "Premium_LRS"
+            },
+            "deleteOption": "Delete"
+          },
+          "dataDisks": [
+            {
+              "lun": 0,
+              "name": "[concat(parameters('dc2Name'), '-adds-data')]",
+              "createOption": "Empty",
+              "diskSizeGB": 10,
+              "caching": "None",
+              "managedDisk": {
+                "storageAccountType": "StandardSSD_LRS"
+              },
+              "deleteOption": "Delete"
+            }
+          ]
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', variables('dc2NicName'))]",
+              "properties": {
+                "primary": true,
+                "deleteOption": "Delete"
+              }
+            }
+          ]
+        },
+        "diagnosticsProfile": {
+          "bootDiagnostics": {
+            "enabled": true
+          }
+        },
+        "licenseType": "[if(parameters('windowsServerHybridBenefit'), 'Windows_Server', 'None')]"
+      },
+      "condition": "[parameters('deployDc2')]"
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines/runCommands",
+      "apiVersion": "2024-11-01",
+      "name": "[concat(variables('dc2ResourceName'), '/InstallADDS')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/virtualMachines', variables('dc2ResourceName'))]",
+        "[resourceId('Microsoft.Compute/virtualMachines/runCommands', parameters('dcName'), 'InstallADDS')]"
+      ],
+      "properties": {
+        "source": {
+          "script": "param(\n    [Parameter(Mandatory)][string]$DomainName,\n    [string]$NetBIOSName = '',\n    [Parameter(Mandatory)][string]$AdminUsername,\n    [Parameter(Mandatory)][string]$PrivateIp,\n    [Parameter(Mandatory)][string]$AdminPassword,\n    [Parameter(Mandatory)][string]$DsrmPassword,\n    [string]$PrimaryDcName,\n    [string]$PrimaryDcIp\n)\n\n$ErrorActionPreference = 'Stop'\n$isReplica = -not [string]::IsNullOrWhiteSpace($PrimaryDcIp)\nif (-not $isReplica -and [string]::IsNullOrWhiteSpace($NetBIOSName)) { throw 'A NetBIOS domain name is required when creating a new forest.' }\nif ($isReplica -and ($PrivateIp -eq $PrimaryDcIp -or $env:COMPUTERNAME -ieq $PrimaryDcName)) { throw 'The two domain controllers must have distinct names and IP addresses.' }\n# Enforce the lab's password length/complexity policy even for direct ARM deployments.\n$passwordPattern = '^(?=.{12,123}$)(?:(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*[0-9])(?=.*[\\W_])|(?=.*[A-Z])(?=.*[0-9])(?=.*[\\W_])).+$'\nif (-not [regex]::IsMatch($AdminPassword, $passwordPattern)) {\n    throw 'The administrator password must contain 12 to 123 characters and at least three character classes.'\n}\n$dsrmPattern = $passwordPattern.Replace('{12,123}', '{8,123}')\nif (-not [regex]::IsMatch($DsrmPassword, $dsrmPattern)) {\n    throw 'The DSRM password must contain 8 to 123 characters and at least three character classes.'\n}\nif ($AdminPassword -ceq $DsrmPassword) {\n    throw 'The DSRM password must be different from the administrator password.'\n}\n\n# On a fresh VM this account is local; it becomes a domain account.\n$computer = Get-CimInstance Win32_ComputerSystem\nif ($computer.DomainRole -ge 4) {\n    if ($computer.Domain -ne $DomainName) {\n        throw 'This VM is already a domain controller for another domain.'\n    }\n    Write-Output 'Already a domain controller for the requested domain.'\n    return\n}\nif ($computer.PartOfDomain) {\n    throw 'This VM is already joined to a domain. Use a fresh lab VM.'\n}\n\n$result = Install-WindowsFeature AD-Domain-Services -IncludeManagementTools\nif (-not $result.Success -or $result.RestartNeeded -eq 'Yes') {\n    throw 'AD DS role installation failed or requires a preliminary reboot.'\n}\nImport-Module ADDSDeployment\nImport-Module ActiveDirectory\n\n# The only blank, non-system 10 GiB disk must be the dedicated persistent AD DS disk.\n# Never initialize the OS or temporary disk, and fail rather than guess if ambiguous.\n$disks = @(Get-Disk | Where-Object { $_.PartitionStyle -eq 'RAW' -and -not $_.IsBoot -and -not $_.IsSystem -and [math]::Abs($_.Size - 10GB) -lt 1MB })\nif ($disks.Count -ne 1) { throw 'Expected exactly one blank 10 GiB AD DS data disk. Inspect the attached disks.' }\n$disk = $disks[0]\nif ($disk.IsOffline) { Set-Disk -Number $disk.Number -IsOffline $false }\nif ($disk.IsReadOnly) { Set-Disk -Number $disk.Number -IsReadOnly $false }\nInitialize-Disk -Number $disk.Number -PartitionStyle GPT -ErrorAction Stop\n# Prefer F:; if it is already used, select another unused drive letter.\n$letter = @('F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z') | Where-Object { -not (Get-PSDrive -Name $_ -ErrorAction SilentlyContinue) -and -not (Get-Volume -DriveLetter $_ -ErrorAction SilentlyContinue) } | Select-Object -First 1\nif (-not $letter) { throw 'No available drive letter for the AD DS data disk.' }\n$partition = New-Partition -DiskNumber $disk.Number -UseMaximumSize -DriveLetter $letter\n$partition | Format-Volume -FileSystem NTFS -NewFileSystemLabel 'ADDS' -Confirm:$false | Out-Null\n$root = \"${letter}:\\\"\n$databasePath = Join-Path $root 'NTDS'\n$logPath = Join-Path $root 'Logs'\n$sysvolPath = Join-Path $root 'SYSVOL'\n# Replica DC must use the first DC for DNS until initial AD replication completes.\nif ($isReplica) {\n    $interface = Get-NetIPAddress -IPAddress $PrivateIp -AddressFamily IPv4 -ErrorAction Stop | Select-Object -First 1\n    Set-DnsClientServerAddress -InterfaceIndex $interface.InterfaceIndex -ServerAddresses $PrimaryDcIp\n    Clear-DnsClientCache\n    $secureAdmin = ConvertTo-SecureString $AdminPassword -AsPlainText -Force\n    $credential = New-Object System.Management.Automation.PSCredential (\"$AdminUsername@$DomainName\", $secureAdmin)\n    $sourceDc = \"$PrimaryDcName.$DomainName\"\n    $deadline = (Get-Date).AddMinutes(30)\n    $ready = $false\n    while ((Get-Date) -lt $deadline) {\n        try {\n            Resolve-DnsName -Name \"_ldap._tcp.dc._msdcs.$DomainName\" -Type SRV -Server $PrimaryDcIp -ErrorAction Stop | Out-Null\n            $domain = Get-ADDomain -Identity $DomainName -Server $sourceDc -Credential $credential -ErrorAction Stop\n            $user = Get-ADUser -Identity $AdminUsername -Server $sourceDc -Credential $credential -ErrorAction Stop\n            $groupSid = \"$($domain.DomainSID.Value)-512\"\n            $admins = Get-ADGroupMember -Identity $groupSid -Server $sourceDc -Credential $credential -ErrorAction Stop\n            if ($admins | Where-Object SID -eq $user.SID) {\n                if (Test-NetConnection -ComputerName $sourceDc -Port 445 -InformationLevel Quiet -WarningAction SilentlyContinue) { $ready = $true; break }\n            }\n        }\n        catch { }\n        Start-Sleep -Seconds 30\n    }\n    if (-not $ready) { throw 'The primary domain controller did not become ready for replication.' }\n}\n\n# Only non-secret values are stored for the post-reboot task.\n$folder = Join-Path $env:ProgramData 'DomainLab'\nif (Test-Path $folder) { throw 'A previous DomainLab setup directory exists. Use a fresh lab VM or inspect the previous installation.' }\nNew-Item -ItemType Directory -Path $folder -Force | Out-Null\n# Protect the elevated startup script against modification by standard users.\n& icacls.exe $folder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null\nif ($LASTEXITCODE -ne 0) { throw 'Unable to protect the DomainLab task directory.' }\n$settings = @{\n    DomainName = $DomainName\n    AdminUsername = $AdminUsername\n    PrivateIp = $PrivateIp\n    PrimaryDcIp = $PrimaryDcIp\n}\n$settings | ConvertTo-Json | Set-Content (Join-Path $folder 'settings.json') -Encoding UTF8\n$statePath = Join-Path $folder 'state.txt'\nSet-Content $statePath 'PROMOTION_IN_PROGRESS'\n\n# The task runs as SYSTEM after reboot, not as the administrator.\n$completeScript = @'\n$ErrorActionPreference = 'Stop'\n$folder = Join-Path $env:ProgramData 'DomainLab'\n$settings = Get-Content (Join-Path $folder 'settings.json') -Raw | ConvertFrom-Json\n$state = Join-Path $folder 'state.txt'\n$deadline = (Get-Date).AddMinutes(20)\n\nwhile ((Get-Date) -lt $deadline) {\n    try {\n        $domain = Get-ADDomain -Identity $settings.DomainName -Server localhost\n        if ((Get-Service NTDS).Status -ne 'Running' -or\n            (Get-Service DNS).Status -ne 'Running') {\n            throw 'Waiting for Active Directory and DNS.'\n        }\n        Get-SmbShare -Name SYSVOL -ErrorAction Stop | Out-Null\n        Get-SmbShare -Name NETLOGON -ErrorAction Stop | Out-Null\n\n        # Use the Azure recursive resolver for external and Azure names.\n        Set-DnsServerForwarder -IPAddress '168.63.129.16' -ErrorAction Stop\n        $interface = Get-NetIPAddress -IPAddress $settings.PrivateIp -AddressFamily IPv4 -ErrorAction Stop | Select-Object -First 1\n        if ($settings.PrimaryDcIp) {\n            Set-DnsClientServerAddress -InterfaceIndex $interface.InterfaceIndex -ServerAddresses @($settings.PrimaryDcIp, $settings.PrivateIp)\n        } else {\n            Set-DnsClientServerAddress -InterfaceIndex $interface.InterfaceIndex -ServerAddresses $settings.PrivateIp\n        }\n        Clear-DnsClientCache\n        Resolve-DnsName -Name (\"_ldap._tcp.dc._msdcs.\" + $settings.DomainName) -Type SRV -Server $settings.PrivateIp -ErrorAction Stop | Out-Null\n\n        # The custom Azure local admin is migrated into AD on the first DC.\n        # Explicitly ensure it belongs to Domain Admins (RID 512).\n        $account = Get-ADUser -Identity $settings.AdminUsername -Server localhost\n        $groupSid = \"$($domain.DomainSID.Value)-512\"\n        $group = Get-ADGroup -Identity $groupSid -Server localhost\n        if (-not $settings.PrimaryDcIp -and -not (Get-ADGroupMember -Identity $group -Server localhost | Where-Object SID -eq $account.SID)) {\n            Add-ADGroupMember -Identity $group -Members $account -Server localhost\n        }\n        Set-Content $state 'READY'\n        Unregister-ScheduledTask -TaskName 'DomainLab-CompleteADDS' -Confirm:$false\n        exit 0\n    }\n    catch {\n        # No credentials are passed to, or printed by, this task.\n        Set-Content $state ('WAITING: ' + $_.Exception.Message)\n        Start-Sleep -Seconds 20\n    }\n}\nSet-Content $state 'FAILED: Active Directory did not become ready within 20 minutes.'\nexit 1\n'@\n$completePath = Join-Path $folder 'Complete-ADDS.ps1'\nSet-Content $completePath $completeScript -Encoding UTF8\n$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"' + $completePath + '\"')\n$trigger = New-ScheduledTaskTrigger -AtStartup\n$taskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)\nRegister-ScheduledTask -TaskName 'DomainLab-CompleteADDS' -Action $action -Trigger $trigger -Settings $taskSettings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null\n\n# Do not reboot while the Azure Run Command is still executing.\n$secureDsrm = ConvertTo-SecureString $DsrmPassword -AsPlainText -Force\n$paths = @{\n    DatabasePath = $databasePath\n    LogPath = $logPath\n    SysvolPath = $sysvolPath\n}\nif ($isReplica) {\n    Install-ADDSDomainController -DomainName $DomainName -Credential $credential -ReplicationSourceDC $sourceDc -InstallDns -CreateDnsDelegation:$false -SafeModeAdministratorPassword $secureDsrm -NoRebootOnCompletion:$true -Force @paths -ErrorAction Stop | Out-Null\n} else {\n    # Use the 2016 functional level so Server 2022 and 2025 DCs can coexist.\n    Install-ADDSForest -DomainName $DomainName -DomainNetbiosName $NetBIOSName -ForestMode WinThreshold -DomainMode WinThreshold -InstallDNS -CreateDnsDelegation:$false -SafeModeAdministratorPassword $secureDsrm -NoRebootOnCompletion:$true -Force @paths -ErrorAction Stop | Out-Null\n}\nSet-Content $statePath 'REBOOT_PENDING'\n& shutdown.exe /r /t 120 /c 'DomainLab: restart required to complete AD DS promotion'\nif ($LASTEXITCODE -ne 0) { throw 'Unable to schedule the required reboot.' }\nWrite-Output 'AD DS promotion initiated. Reboot scheduled; see DomainLab state.txt after startup.'\n"
+        },
+        "parameters": [
+          {
+            "name": "DomainName",
+            "value": "[parameters('domainName')]"
+          },
+          {
+            "name": "AdminUsername",
+            "value": "[parameters('adminUsername')]"
+          },
+          {
+            "name": "PrivateIp",
+            "value": "[parameters('dc2PrivateIp')]"
+          },
+          {
+            "name": "PrimaryDcName",
+            "value": "[parameters('dcName')]"
+          },
+          {
+            "name": "PrimaryDcIp",
+            "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/networkInterfaces', variables('dcNicName')), '2025-05-01').ipConfigurations[0].properties.privateIPAddress, parameters('dcPrivateIp'))]"
+          }
+        ],
+        "protectedParameters": [
+          {
+            "name": "AdminPassword",
+            "value": "[parameters('adminPassword')]"
+          },
+          {
+            "name": "DsrmPassword",
+            "value": "[parameters('dsrmPassword')]"
+          }
+        ],
+        "timeoutInSeconds": 5400,
+        "asyncExecution": false,
+        "treatFailureAsDeploymentFailure": true
+      },
+      "condition": "[parameters('deployDc2')]"
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "ConfigureDomainDns",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/virtualMachines/runCommands', parameters('dcName'), 'InstallADDS')]",
+        "[resourceId('Microsoft.Network/bastionHosts', variables('bastionName'))]"
+      ],
+      "properties": {
+        "mode": "Incremental",
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "vnetCidr": {
+            "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/virtualNetworks', variables('vnetName')), '2025-05-01').addressSpace.addressPrefixes[0], parameters('vnetCidr'))]"
+          },
+          "dcPrivateIp": {
+            "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/networkInterfaces', variables('dcNicName')), '2025-05-01').ipConfigurations[0].properties.privateIPAddress, parameters('dcPrivateIp'))]"
+          },
+          "bastionSubnetCidr": {
+            "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'AzureBastionSubnet'), '2025-05-01').addressPrefix, parameters('bastionSubnetCidr'))]"
+          },
+          "tier0Cidr": {
+            "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'Tier0'), '2025-05-01').addressPrefix, parameters('tier0Cidr'))]"
+          },
+          "tier1Cidr": {
+            "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'Tier1'), '2025-05-01').addressPrefix, parameters('tier1Cidr'))]"
+          },
+          "tier2Cidr": {
+            "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'Tier2'), '2025-05-01').addressPrefix, parameters('tier2Cidr'))]"
+          },
+          "dc2PrivateIp": {
+            "value": "[parameters('dc2PrivateIp')]"
+          },
+          "deployDc2": {
+            "value": "[parameters('deployDc2')]"
+          },
+          "existingDnsServers": {
+            "value": "[if(parameters('existingLab'), coalesce(tryGet(coalesce(tryGet(reference(resourceId('Microsoft.Network/virtualNetworks', variables('vnetName')), '2025-05-01'), 'dhcpOptions'), json('{}')), 'dnsServers'), json('[]')), json('[]'))]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "vnetCidr": {
+              "type": "string"
+            },
+            "dcPrivateIp": {
+              "type": "string"
+            },
+            "bastionSubnetCidr": {
+              "type": "string"
+            },
+            "tier0Cidr": {
+              "type": "string"
+            },
+            "tier1Cidr": {
+              "type": "string"
+            },
+            "tier2Cidr": {
+              "type": "string"
+            },
+            "dc2PrivateIp": {
+              "type": "string"
+            },
+            "deployDc2": {
+              "type": "bool"
+            },
+            "existingDnsServers": {
+              "type": "array"
+            }
+          },
+          "variables": {
+            "vnetName": "domainlab-vnet",
+            "natName": "domainlab-nat"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2025-05-01",
+              "name": "[variables('vnetName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('vnetCidr')]"
+                  ]
+                },
+                "subnets": [
+                  {
+                    "name": "Tier0",
+                    "properties": {
+                      "addressPrefix": "[parameters('tier0Cidr')]",
+                      "defaultOutboundAccess": false,
+                      "natGateway": {
+                        "id": "[resourceId('Microsoft.Network/natGateways', variables('natName'))]"
+                      },
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier0-nsg')]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Tier1",
+                    "properties": {
+                      "addressPrefix": "[parameters('tier1Cidr')]",
+                      "defaultOutboundAccess": false,
+                      "natGateway": {
+                        "id": "[resourceId('Microsoft.Network/natGateways', variables('natName'))]"
+                      },
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier1-nsg')]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Tier2",
+                    "properties": {
+                      "addressPrefix": "[parameters('tier2Cidr')]",
+                      "defaultOutboundAccess": false,
+                      "natGateway": {
+                        "id": "[resourceId('Microsoft.Network/natGateways', variables('natName'))]"
+                      },
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'domainlab-tier2-nsg')]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "AzureBastionSubnet",
+                    "properties": {
+                      "addressPrefix": "[parameters('bastionSubnetCidr')]"
+                    }
+                  }
+                ],
+                "dhcpOptions": {
+                  "dnsServers": "[union(parameters('existingDnsServers'), if(parameters('deployDc2'), createArray(parameters('dcPrivateIp'), parameters('dc2PrivateIp')), createArray(parameters('dcPrivateIp'))))]"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "condition": "[or(not(parameters('existingLab')), parameters('deployDc2'))]"
+    },
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2025-05-01",
+      "name": "[concat(variables('members')[copyIndex()].computerName, '-nic')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "ipConfigurations": [
+          {
+            "name": "ipconfig1",
+            "properties": {
+              "privateIPAllocationMethod": "Dynamic",
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), variables('members')[copyIndex()].subnetName)]"
+              }
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'ConfigureDomainDns')]"
+      ],
+      "copy": {
+        "name": "memberNics",
+        "count": "[length(variables('members'))]"
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2025-04-01",
+      "name": "[variables('servers')[copyIndex()].computerName]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkInterfaces', concat(variables('servers')[copyIndex()].computerName, '-nic'))]"
+      ],
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "[variables('servers')[copyIndex()].size]"
+        },
+        "osProfile": {
+          "computerName": "[variables('servers')[copyIndex()].computerName]",
+          "adminUsername": "[parameters('adminUsername')]",
+          "adminPassword": "[parameters('adminPassword')]",
+          "windowsConfiguration": {
+            "provisionVMAgent": true,
+            "enableAutomaticUpdates": true
+          }
+        },
+        "storageProfile": {
+          "imageReference": {
+            "publisher": "MicrosoftWindowsServer",
+            "offer": "WindowsServer",
+            "sku": "[variables('servers')[copyIndex()].os]",
+            "version": "latest"
+          },
+          "osDisk": {
+            "createOption": "FromImage",
+            "managedDisk": {
+              "storageAccountType": "Premium_LRS"
+            },
+            "deleteOption": "Delete"
+          }
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', concat(variables('servers')[copyIndex()].computerName, '-nic'))]",
+              "properties": {
+                "primary": true,
+                "deleteOption": "Delete"
+              }
+            }
+          ]
+        },
+        "diagnosticsProfile": {
+          "bootDiagnostics": {
+            "enabled": true
+          }
+        },
+        "licenseType": "[if(parameters('windowsServerHybridBenefit'), 'Windows_Server', 'None')]"
+      },
+      "copy": {
+        "name": "serversVMs",
+        "count": "[length(variables('servers'))]"
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2025-04-01",
+      "name": "[variables('clients')[copyIndex()].computerName]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkInterfaces', concat(variables('clients')[copyIndex()].computerName, '-nic'))]"
+      ],
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "[variables('clients')[copyIndex()].size]"
+        },
+        "osProfile": {
+          "computerName": "[variables('clients')[copyIndex()].computerName]",
+          "adminUsername": "[parameters('adminUsername')]",
+          "adminPassword": "[parameters('adminPassword')]",
+          "windowsConfiguration": {
+            "provisionVMAgent": true,
+            "enableAutomaticUpdates": true
+          }
+        },
+        "storageProfile": {
+          "imageReference": {
+            "publisher": "MicrosoftWindowsDesktop",
+            "offer": "Windows-11",
+            "sku": "[variables('clients')[copyIndex()].os]",
+            "version": "latest"
+          },
+          "osDisk": {
+            "createOption": "FromImage",
+            "managedDisk": {
+              "storageAccountType": "Premium_LRS"
+            },
+            "deleteOption": "Delete"
+          }
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', concat(variables('clients')[copyIndex()].computerName, '-nic'))]",
+              "properties": {
+                "primary": true,
+                "deleteOption": "Delete"
+              }
+            }
+          ]
+        },
+        "diagnosticsProfile": {
+          "bootDiagnostics": {
+            "enabled": true
+          }
+        },
+        "licenseType": "[variables('clientLicenseTypes')[if(parameters('clientLicenseConfirmed'), 'confirmed', 'notConfirmed')]]",
+        "securityProfile": {
+          "securityType": "TrustedLaunch",
+          "uefiSettings": {
+            "secureBootEnabled": true,
+            "vTpmEnabled": true
+          }
+        }
+      },
+      "copy": {
+        "name": "clientsVMs",
+        "count": "[length(variables('clients'))]"
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines/runCommands",
+      "apiVersion": "2024-11-01",
+      "name": "[concat(variables('members')[copyIndex()].computerName, '/JoinDomain')]",
+      "copy": {
+        "name": "memberJoins",
+        "count": "[length(variables('members'))]"
+      },
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/virtualMachines', variables('members')[copyIndex()].computerName)]"
+      ],
+      "properties": {
+        "source": {
+          "script": "param(\n    [Parameter(Mandatory)][string]$DomainName,\n    [Parameter(Mandatory)][string]$DomainController,\n    [Parameter(Mandatory)][string]$AdminUsername,\n    [Parameter(Mandatory)][string]$AdminPassword\n)\n\n$ErrorActionPreference = 'Stop'\n$computer = Get-CimInstance Win32_ComputerSystem\nif ($computer.PartOfDomain) {\n    if ($computer.Domain -ne $DomainName) {\n        throw 'This VM is already joined to another domain.'\n    }\n    Write-Output 'Already joined to the requested domain.'\n    return\n}\n\n# Wait until the DC is advertising LDAP and its SYSVOL service is reachable.\n$deadline = (Get-Date).AddMinutes(30)\n$ready = $false\n$dcFqdn = \"$DomainController.$DomainName\"\nwhile ((Get-Date) -lt $deadline) {\n    try {\n        Resolve-DnsName -Name \"_ldap._tcp.dc._msdcs.$DomainName\" -Type SRV -ErrorAction Stop | Out-Null\n        $ldap = Test-NetConnection -ComputerName $dcFqdn -Port 389 -InformationLevel Quiet -WarningAction SilentlyContinue\n        $smb = Test-NetConnection -ComputerName $dcFqdn -Port 445 -InformationLevel Quiet -WarningAction SilentlyContinue\n        $ready = $ldap -and $smb\n        if ($ready) { break }\n    }\n    catch {\n        # The domain may still be starting following promotion and reboot.\n    }\n    Start-Sleep -Seconds 30\n}\nif (-not $ready) { throw 'The domain controller did not become reachable within 30 minutes.' }\n\n# The setup task on the DC may need a little more time to grant Domain Admins.\n$securePassword = ConvertTo-SecureString $AdminPassword -AsPlainText -Force\n$credential = New-Object System.Management.Automation.PSCredential (\"$AdminUsername@$DomainName\", $securePassword)\n$joined = $false\nfor ($attempt = 1; $attempt -le 3; $attempt++) {\n    try {\n        Add-Computer -DomainName $DomainName -Server $dcFqdn -Credential $credential -Force -ErrorAction Stop\n        $joined = $true\n        break\n    }\n    catch {\n        if ($attempt -eq 3) { throw 'Domain join failed. Check DC readiness, credentials, DNS and computer name.' }\n        Start-Sleep -Seconds 60\n    }\n}\nif (-not $joined) { throw 'Domain join did not succeed.' }\n\n# Reboot after the Run Command has had time to return its status.\n& shutdown.exe /r /t 120 /c 'DomainLab: restart required to complete domain join'\nif ($LASTEXITCODE -ne 0) { throw 'Unable to schedule the required reboot.' }\nWrite-Output 'Domain join succeeded. Restart scheduled.'\n"
+        },
+        "parameters": [
+          {
+            "name": "DomainName",
+            "value": "[parameters('domainName')]"
+          },
+          {
+            "name": "DomainController",
+            "value": "[parameters('dcName')]"
+          },
+          {
+            "name": "AdminUsername",
+            "value": "[parameters('adminUsername')]"
+          }
+        ],
+        "protectedParameters": [
+          {
+            "name": "AdminPassword",
+            "value": "[parameters('adminPassword')]"
+          }
+        ],
+        "timeoutInSeconds": 2400,
+        "asyncExecution": false,
+        "treatFailureAsDeploymentFailure": true
+      }
+    }
+  ],
+  "outputs": {
+    "domainName": {
+      "type": "string",
+      "value": "[parameters('domainName')]"
+    },
+    "primaryDomainControllerIp": {
+      "type": "string",
+      "value": "[if(parameters('existingLab'), reference(resourceId('Microsoft.Network/networkInterfaces', variables('dcNicName')), '2025-05-01').ipConfigurations[0].properties.privateIPAddress, parameters('dcPrivateIp'))]"
+    },
+    "secondaryDomainControllerIp": {
+      "condition": "[parameters('deployDc2')]",
+      "type": "string",
+      "value": "[parameters('dc2PrivateIp')]"
+    },
+    "virtualNetworkId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/virtualNetworks', variables('vnetName'))]"
+    },
+    "natPublicIp": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', variables('natPublicIpName')), '2025-05-01').ipAddress]"
+    }
+  }
+}

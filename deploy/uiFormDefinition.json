@@ -1,0 +1,1231 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2021-09-09/uiFormDefinition.schema.json#",
+  "view": {
+    "kind": "Form",
+    "properties": {
+      "title": "DomainLab — Active Directory Lab",
+      "steps": [
+        {
+          "name": "domainController",
+          "label": "Domain Controller",
+          "description": "Select or create the resource group for a new DomainLab. To extend an existing tiered lab, select its resource group and region and enable the existing-lab option.",
+          "elements": [
+            {
+              "name": "resourceScope",
+              "type": "Microsoft.Common.ResourceScope",
+              "subscription": {
+                "resourceProviders": [
+                  "Microsoft.Compute",
+                  "Microsoft.Network"
+                ]
+              },
+              "resourceGroup": {
+                "allowExisting": true
+              },
+              "location": {
+                "label": "Region",
+                "resourceTypes": [
+                  "Microsoft.Compute/virtualMachines"
+                ],
+                "toolTip": "Select a region that supports Azure Bastion Basic, the selected VM sizes and operating system images. Use the same region when extending an existing lab."
+              }
+            },
+            {
+              "name": "existingLab",
+              "type": "Microsoft.Common.CheckBox",
+              "label": "Add machines to an existing DomainLab",
+              "defaultValue": false,
+              "toolTip": "Select only to extend a healthy tiered DomainLab (v1.0.0 or later). Use its existing resource group, region, domain name, DC1 name and domain administrator credentials. Add only new machines.",
+              "constraints": {
+                "required": false
+              }
+            },
+            {
+              "name": "domainName",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Active Directory DNS domain",
+              "defaultValue": "contoso.local",
+              "constraints": {
+                "required": true,
+                "regex": "^(?=.{3,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$",
+                "validationMessage": "Enter a DNS domain such as contoso.local."
+              },
+              "toolTip": "Enter the fully qualified DNS name of the Active Directory domain, for example contoso.local. For an existing lab, enter its current domain name."
+            },
+            {
+              "name": "netbiosName",
+              "type": "Microsoft.Common.TextBox",
+              "label": "NetBIOS domain name",
+              "defaultValue": "CONTOSO",
+              "constraints": {
+                "required": true,
+                "regex": "^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9-]{0,14}$",
+                "validationMessage": "Enter 1–15 characters, letters, digits or hyphens, beginning with a letter or digit."
+              },
+              "toolTip": "Enter the short domain name for a new Active Directory forest, for example CONTOSO. Use 1 to 15 characters. Not required when extending an existing domain.",
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]"
+            },
+            {
+              "name": "dcName",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Primary domain controller name",
+              "defaultValue": "DC1",
+              "constraints": {
+                "required": true,
+                "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+              },
+              "toolTip": "Enter a unique Windows computer name, for example DC1 (1 to 15 characters). When extending a tiered lab, enter its existing primary domain controller name."
+            },
+            {
+              "name": "dcOs",
+              "type": "Microsoft.Common.DropDown",
+              "label": "Operating system",
+              "defaultValue": "Windows Server 2025 Datacenter",
+              "constraints": {
+                "required": true,
+                "allowedValues": [
+                  {
+                    "label": "Windows Server 2025 Datacenter",
+                    "value": "2025-datacenter-g2"
+                  },
+                  {
+                    "label": "Windows Server 2022 Datacenter",
+                    "value": "2022-datacenter-g2"
+                  },
+                  {
+                    "label": "Windows Server 2025 Datacenter: Azure Edition",
+                    "value": "2025-datacenter-azure-edition"
+                  },
+                  {
+                    "label": "Windows Server 2022 Datacenter: Azure Edition",
+                    "value": "2022-datacenter-azure-edition"
+                  }
+                ]
+              },
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]",
+              "toolTip": "Select the Windows Server version to install on the domain controller. Windows Server 2025 Datacenter is the default."
+            },
+            {
+              "name": "dcSize",
+              "type": "Microsoft.Compute.SizeSelector",
+              "label": "VM size",
+              "toolTip": "Select a compatible x64 Generation 2 VM size available in your subscription and region. Standard_E2s_v6 is recommended. Choose a size that supports Premium SSD managed disks for the OS disk.",
+              "recommendedSizes": [
+                "Standard_E2s_v6",
+                "Standard_E4s_v6",
+                "Standard_D2s_v6"
+              ],
+              "osPlatform": "Windows",
+              "count": 1,
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]",
+              "options": {
+                "hideDiskTypeFilter": false
+              }
+            },
+            {
+              "name": "adminUsername",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Administrator username",
+              "defaultValue": "labadmin",
+              "constraints": {
+                "required": true,
+                "regex": "^[A-Za-z][A-Za-z0-9-]{1,19}$",
+                "validationMessage": "Enter 2–20 letters, digits or hyphens."
+              },
+              "toolTip": "Enter the account name without a domain prefix, for example labadmin. When extending a lab, enter its domain administrator username; the domain DNS name is used for authentication."
+            },
+            {
+              "name": "adminPassword",
+              "type": "Microsoft.Common.PasswordBox",
+              "label": {
+                "password": "Administrator password",
+                "confirmPassword": "Confirm password"
+              },
+              "constraints": {
+                "required": true,
+                "validations": [
+                  {
+                    "regex": "^(?=.{12,123}$)(?:(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*[0-9])(?=.*[\\W_])|(?=.*[A-Z])(?=.*[0-9])(?=.*[\\W_])).+$",
+                    "message": "Use 12 to 123 characters and at least three of these: uppercase letters, lowercase letters, digits, or special characters."
+                  }
+                ]
+              },
+              "options": {
+                "hideConfirmation": true
+              },
+              "toolTip": "Enter a password of 12 to 123 characters with at least three of these: uppercase letters, lowercase letters, digits and special characters. Enter the existing domain administrator password when adding machines."
+            },
+            {
+              "name": "deployDc2",
+              "type": "Microsoft.Common.CheckBox",
+              "label": "Deploy additional domain controller",
+              "defaultValue": false,
+              "toolTip": "Deploy one additional writable DC and DNS server in Tier0. Available for a new lab or an existing healthy tiered lab. Use a unique computer name and unused IP address. Existing VNet DNS servers are preserved.",
+              "constraints": {
+                "required": false
+              },
+              "visible": true
+            },
+            {
+              "name": "dc2Name",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Additional domain controller name",
+              "defaultValue": "DC2",
+              "constraints": {
+                "required": true,
+                "validations": [
+                  {
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "message": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  {
+                    "isValid": "[not(equals(toLower(steps('domainController').dc2Name), toLower(steps('domainController').dcName)))]",
+                    "message": "The additional domain controller must have a different value from the primary domain controller."
+                  }
+                ]
+              },
+              "toolTip": "Enter a unique Windows computer name, different from the primary domain controller.",
+              "visible": "[coalesce(steps('domainController').deployDc2, false)]"
+            },
+            {
+              "name": "dc2PrivateIp",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Additional domain controller private IP",
+              "defaultValue": "10.10.10.11",
+              "constraints": {
+                "required": true,
+                "validations": [
+                  {
+                    "regex": "^([0-9]{1,3}\\.){3}[0-9]{1,3}$",
+                    "message": "Enter an IPv4 address."
+                  },
+                  {
+                    "isValid": "[or(coalesce(steps('domainController').existingLab, false), not(equals(steps('domainController').dc2PrivateIp, steps('domainController').dcPrivateIp)))]",
+                    "message": "The additional domain controller must have a different value from the primary domain controller."
+                  }
+                ]
+              },
+              "visible": "[coalesce(steps('domainController').deployDc2, false)]",
+              "toolTip": "Enter an unused IPv4 address in the existing or new Tier0 subnet, for example 10.10.10.11. The address must be different from DC1."
+            },
+            {
+              "name": "dc2Os",
+              "type": "Microsoft.Common.DropDown",
+              "label": "Additional domain controller operating system",
+              "defaultValue": "Windows Server 2025 Datacenter",
+              "constraints": {
+                "required": true,
+                "allowedValues": [
+                  {
+                    "label": "Windows Server 2025 Datacenter",
+                    "value": "2025-datacenter-g2"
+                  },
+                  {
+                    "label": "Windows Server 2022 Datacenter",
+                    "value": "2022-datacenter-g2"
+                  },
+                  {
+                    "label": "Windows Server 2025 Datacenter: Azure Edition",
+                    "value": "2025-datacenter-azure-edition"
+                  },
+                  {
+                    "label": "Windows Server 2022 Datacenter: Azure Edition",
+                    "value": "2022-datacenter-azure-edition"
+                  }
+                ]
+              },
+              "visible": "[coalesce(steps('domainController').deployDc2, false)]",
+              "toolTip": "Choose the OS for the additional DC. When mixing Windows Server 2022 and 2025, use Windows Server 2025 on the primary DC first to avoid a schema upgrade."
+            },
+            {
+              "name": "dc2Size",
+              "type": "Microsoft.Compute.SizeSelector",
+              "label": "Additional domain controller VM size",
+              "toolTip": "Select an available x64 Generation 2 VM size supporting a data disk. Standard_E2s_v6 is recommended. Choose a size that supports Premium SSD managed disks for the OS disk.",
+              "recommendedSizes": [
+                "Standard_E2s_v6",
+                "Standard_E4s_v6",
+                "Standard_D2s_v6"
+              ],
+              "osPlatform": "Windows",
+              "count": 1,
+              "visible": "[coalesce(steps('domainController').deployDc2, false)]",
+              "options": {
+                "hideDiskTypeFilter": false
+              }
+            },
+            {
+              "name": "dsrmPassword",
+              "type": "Microsoft.Common.PasswordBox",
+              "label": {
+                "password": "DSRM password",
+                "confirmPassword": "Confirm DSRM password"
+              },
+              "constraints": {
+                "required": true,
+                "validations": [
+                  {
+                    "regex": "^(?=.{8,123}$)(?:(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*[0-9])(?=.*[\\W_])|(?=.*[A-Z])(?=.*[0-9])(?=.*[\\W_])).+$",
+                    "message": "Use 8 to 123 characters and at least three of these: uppercase letters, lowercase letters, digits, or special characters."
+                  },
+                  {
+                    "isValid": "[not(equals(steps('domainController').dsrmPassword, steps('domainController').adminPassword))]",
+                    "message": "The DSRM password must be different from the administrator password."
+                  }
+                ]
+              },
+              "options": {
+                "hideConfirmation": true
+              },
+              "toolTip": "Enter a separate password for Directory Services Restore Mode (AD DS recovery). Use 8 to 123 characters and at least three of these: uppercase letters, lowercase letters, digits and special characters. It must differ from the administrator password.",
+              "visible": "[or(not(coalesce(steps('domainController').existingLab, false)), coalesce(steps('domainController').deployDc2, false))]"
+            },
+            {
+              "name": "vnetCidr",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Virtual network address range",
+              "defaultValue": "10.10.0.0/16",
+              "constraints": {
+                "required": true,
+                "regex": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$",
+                "validationMessage": "Enter IPv4 CIDR notation."
+              },
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]",
+              "toolTip": "Enter the virtual network IPv4 address range, for example 10.10.0.0/16. All four subnets must fit within this range."
+            },
+            {
+              "name": "tier0Cidr",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Tier 0 subnet address range",
+              "defaultValue": "10.10.10.0/24",
+              "constraints": {
+                "required": true,
+                "regex": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$",
+                "validationMessage": "Enter IPv4 CIDR notation."
+              },
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]",
+              "toolTip": "Enter the IPv4 CIDR range for domain controllers, for example 10.10.10.0/24. It must not overlap the other subnets."
+            },
+            {
+              "name": "tier1Cidr",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Tier 1 subnet address range",
+              "defaultValue": "10.10.1.0/24",
+              "constraints": {
+                "required": true,
+                "regex": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$",
+                "validationMessage": "Enter IPv4 CIDR notation."
+              },
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]",
+              "toolTip": "Enter the IPv4 CIDR range for member servers, for example 10.10.1.0/24. It must not overlap the other subnets."
+            },
+            {
+              "name": "tier2Cidr",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Tier 2 subnet address range",
+              "defaultValue": "10.10.2.0/24",
+              "constraints": {
+                "required": true,
+                "regex": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$",
+                "validationMessage": "Enter IPv4 CIDR notation."
+              },
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]",
+              "toolTip": "Enter the IPv4 CIDR range for Windows clients, for example 10.10.2.0/24. It must not overlap the other subnets."
+            },
+            {
+              "name": "bastionSubnetCidr",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Azure Bastion subnet address range",
+              "defaultValue": "10.10.3.0/26",
+              "toolTip": "Enter a dedicated IPv4 subnet for Azure Bastion Basic, /26 or larger (for example 10.10.3.0/26). It must not overlap Tier0, Tier1 or Tier2.",
+              "constraints": {
+                "required": true,
+                "regex": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/([0-9]|1[0-9]|2[0-6])$",
+                "validationMessage": "Enter an IPv4 CIDR range with a prefix length of /26 or larger."
+              },
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]"
+            },
+            {
+              "name": "dcPrivateIp",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Primary domain controller private IP",
+              "defaultValue": "10.10.10.10",
+              "constraints": {
+                "required": true,
+                "regex": "^([0-9]{1,3}\\.){3}[0-9]{1,3}$",
+                "validationMessage": "Enter an IPv4 address."
+              },
+              "visible": "[not(coalesce(steps('domainController').existingLab, false))]",
+              "toolTip": "Enter an available IPv4 address in Tier0, for example 10.10.10.10."
+            },
+            {
+              "name": "windowsServerHybridBenefit",
+              "type": "Microsoft.Common.CheckBox",
+              "label": "Use an existing Windows Server license (Azure Hybrid Benefit)",
+              "defaultValue": false,
+              "toolTip": "Select only if eligible Windows Server licenses cover all applicable server VMs created or configured by this deployment. This option does not apply to Windows 11.",
+              "constraints": {
+                "required": false
+              }
+            }
+          ]
+        },
+        {
+          "name": "servers",
+          "label": "Member Servers",
+          "description": "Choose the optional domain-joined machines and configure each computer independently.",
+          "elements": [
+            {
+              "name": "enabled",
+              "type": "Microsoft.Common.OptionsGroup",
+              "label": "Deploy domain-joined servers?",
+              "defaultValue": "No",
+              "constraints": {
+                "required": true,
+                "allowedValues": [
+                  {
+                    "label": "No",
+                    "value": "no"
+                  },
+                  {
+                    "label": "Yes",
+                    "value": "yes"
+                  }
+                ]
+              },
+              "toolTip": "Select Yes to create additional domain-joined servers. Select No to skip this step."
+            },
+            {
+              "name": "count",
+              "type": "Microsoft.Common.DropDown",
+              "label": "Number of servers",
+              "defaultValue": "1",
+              "constraints": {
+                "required": true,
+                "allowedValues": [
+                  {
+                    "label": "1",
+                    "value": "1"
+                  },
+                  {
+                    "label": "2",
+                    "value": "2"
+                  },
+                  {
+                    "label": "3",
+                    "value": "3"
+                  },
+                  {
+                    "label": "4",
+                    "value": "4"
+                  },
+                  {
+                    "label": "5",
+                    "value": "5"
+                  }
+                ]
+              },
+              "visible": "[equals(steps('servers').enabled, 'yes')]",
+              "toolTip": "Select how many new servers to deploy (1 to 5). Configure each computer separately below."
+            },
+            {
+              "name": "server1",
+              "type": "Microsoft.Common.Section",
+              "label": "Server 1",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "SRV1",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example SRV1 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows Server 2025 Datacenter",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows Server 2025 Datacenter",
+                        "value": "2025-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter",
+                        "value": "2022-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2025 Datacenter: Azure Edition",
+                        "value": "2025-datacenter-azure-edition"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter: Azure Edition",
+                        "value": "2022-datacenter-azure-edition"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows Server 2025 or 2022 Datacenter, including Azure Edition."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size available in your subscription and region. Standard_E2s_v6 is recommended. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '1'))]"
+            },
+            {
+              "name": "server2",
+              "type": "Microsoft.Common.Section",
+              "label": "Server 2",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "SRV2",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example SRV2 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows Server 2025 Datacenter",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows Server 2025 Datacenter",
+                        "value": "2025-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter",
+                        "value": "2022-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2025 Datacenter: Azure Edition",
+                        "value": "2025-datacenter-azure-edition"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter: Azure Edition",
+                        "value": "2022-datacenter-azure-edition"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows Server 2025 or 2022 Datacenter, including Azure Edition."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size available in your subscription and region. Standard_E2s_v6 is recommended. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '2'))]"
+            },
+            {
+              "name": "server3",
+              "type": "Microsoft.Common.Section",
+              "label": "Server 3",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "SRV3",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example SRV3 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows Server 2025 Datacenter",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows Server 2025 Datacenter",
+                        "value": "2025-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter",
+                        "value": "2022-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2025 Datacenter: Azure Edition",
+                        "value": "2025-datacenter-azure-edition"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter: Azure Edition",
+                        "value": "2022-datacenter-azure-edition"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows Server 2025 or 2022 Datacenter, including Azure Edition."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size available in your subscription and region. Standard_E2s_v6 is recommended. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '3'))]"
+            },
+            {
+              "name": "server4",
+              "type": "Microsoft.Common.Section",
+              "label": "Server 4",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "SRV4",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example SRV4 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows Server 2025 Datacenter",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows Server 2025 Datacenter",
+                        "value": "2025-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter",
+                        "value": "2022-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2025 Datacenter: Azure Edition",
+                        "value": "2025-datacenter-azure-edition"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter: Azure Edition",
+                        "value": "2022-datacenter-azure-edition"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows Server 2025 or 2022 Datacenter, including Azure Edition."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size available in your subscription and region. Standard_E2s_v6 is recommended. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '4'))]"
+            },
+            {
+              "name": "server5",
+              "type": "Microsoft.Common.Section",
+              "label": "Server 5",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "SRV5",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example SRV5 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows Server 2025 Datacenter",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows Server 2025 Datacenter",
+                        "value": "2025-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter",
+                        "value": "2022-datacenter-g2"
+                      },
+                      {
+                        "label": "Windows Server 2025 Datacenter: Azure Edition",
+                        "value": "2025-datacenter-azure-edition"
+                      },
+                      {
+                        "label": "Windows Server 2022 Datacenter: Azure Edition",
+                        "value": "2022-datacenter-azure-edition"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows Server 2025 or 2022 Datacenter, including Azure Edition."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size available in your subscription and region. Standard_E2s_v6 is recommended. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '5'))]"
+            }
+          ]
+        },
+        {
+          "name": "clients",
+          "label": "Domain Clients",
+          "description": "Choose the optional domain-joined machines and configure each computer independently.",
+          "elements": [
+            {
+              "name": "enabled",
+              "type": "Microsoft.Common.OptionsGroup",
+              "label": "Deploy domain-joined clients?",
+              "defaultValue": "No",
+              "constraints": {
+                "required": true,
+                "allowedValues": [
+                  {
+                    "label": "No",
+                    "value": "no"
+                  },
+                  {
+                    "label": "Yes",
+                    "value": "yes"
+                  }
+                ]
+              },
+              "toolTip": "Select Yes to create additional domain-joined clients. Select No to skip this step."
+            },
+            {
+              "name": "count",
+              "type": "Microsoft.Common.DropDown",
+              "label": "Number of clients",
+              "defaultValue": "1",
+              "constraints": {
+                "required": true,
+                "allowedValues": [
+                  {
+                    "label": "1",
+                    "value": "1"
+                  },
+                  {
+                    "label": "2",
+                    "value": "2"
+                  },
+                  {
+                    "label": "3",
+                    "value": "3"
+                  },
+                  {
+                    "label": "4",
+                    "value": "4"
+                  },
+                  {
+                    "label": "5",
+                    "value": "5"
+                  }
+                ]
+              },
+              "visible": "[equals(steps('clients').enabled, 'yes')]",
+              "toolTip": "Select how many new clients to deploy (1 to 5). Configure each computer separately below."
+            },
+            {
+              "name": "licenseConfirmed",
+              "type": "Microsoft.Common.CheckBox",
+              "label": "I confirm that I have an eligible Windows client license or applicable development/test entitlement for these VMs.",
+              "constraints": {
+                "required": true,
+                "validationMessage": "Confirm your licensing eligibility to deploy Windows client VMs."
+              },
+              "visible": "[equals(steps('clients').enabled, 'yes')]",
+              "defaultValue": false,
+              "toolTip": "Confirm only if you have eligible Windows client licenses or an applicable development/test entitlement. Selecting this option does not grant a license."
+            },
+            {
+              "name": "client1",
+              "type": "Microsoft.Common.Section",
+              "label": "Client 1",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "CL1",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example CL1 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows 11 Pro (26H2)",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows 11 Pro (26H2)",
+                        "value": "win11-26h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (26H2)",
+                        "value": "win11-26h2-ent"
+                      },
+                      {
+                        "label": "Windows 11 Pro (25H2)",
+                        "value": "win11-25h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (25H2)",
+                        "value": "win11-25h2-ent"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows 11 Pro or Enterprise, version 26H2 or 25H2, subject to availability in your region."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size that supports Trusted Launch. Standard_E2s_v6 is recommended; availability depends on your region and subscription. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '1'))]"
+            },
+            {
+              "name": "client2",
+              "type": "Microsoft.Common.Section",
+              "label": "Client 2",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "CL2",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example CL2 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows 11 Pro (26H2)",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows 11 Pro (26H2)",
+                        "value": "win11-26h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (26H2)",
+                        "value": "win11-26h2-ent"
+                      },
+                      {
+                        "label": "Windows 11 Pro (25H2)",
+                        "value": "win11-25h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (25H2)",
+                        "value": "win11-25h2-ent"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows 11 Pro or Enterprise, version 26H2 or 25H2, subject to availability in your region."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size that supports Trusted Launch. Standard_E2s_v6 is recommended; availability depends on your region and subscription. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '2'))]"
+            },
+            {
+              "name": "client3",
+              "type": "Microsoft.Common.Section",
+              "label": "Client 3",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "CL3",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example CL3 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows 11 Pro (26H2)",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows 11 Pro (26H2)",
+                        "value": "win11-26h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (26H2)",
+                        "value": "win11-26h2-ent"
+                      },
+                      {
+                        "label": "Windows 11 Pro (25H2)",
+                        "value": "win11-25h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (25H2)",
+                        "value": "win11-25h2-ent"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows 11 Pro or Enterprise, version 26H2 or 25H2, subject to availability in your region."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size that supports Trusted Launch. Standard_E2s_v6 is recommended; availability depends on your region and subscription. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '3'))]"
+            },
+            {
+              "name": "client4",
+              "type": "Microsoft.Common.Section",
+              "label": "Client 4",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "CL4",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example CL4 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows 11 Pro (26H2)",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows 11 Pro (26H2)",
+                        "value": "win11-26h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (26H2)",
+                        "value": "win11-26h2-ent"
+                      },
+                      {
+                        "label": "Windows 11 Pro (25H2)",
+                        "value": "win11-25h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (25H2)",
+                        "value": "win11-25h2-ent"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows 11 Pro or Enterprise, version 26H2 or 25H2, subject to availability in your region."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size that supports Trusted Launch. Standard_E2s_v6 is recommended; availability depends on your region and subscription. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '4'))]"
+            },
+            {
+              "name": "client5",
+              "type": "Microsoft.Common.Section",
+              "label": "Client 5",
+              "elements": [
+                {
+                  "name": "computerName",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Computer name",
+                  "defaultValue": "CL5",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^(?=.{1,15}$)(?=.*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$",
+                    "validationMessage": "Enter a Windows computer name, 1–15 characters, with at least one letter; no leading or trailing hyphen."
+                  },
+                  "toolTip": "Enter a unique Windows computer name, for example CL5 (1 to 15 characters). Do not reuse existing computer names."
+                },
+                {
+                  "name": "os",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "Operating system",
+                  "defaultValue": "Windows 11 Pro (26H2)",
+                  "constraints": {
+                    "required": true,
+                    "allowedValues": [
+                      {
+                        "label": "Windows 11 Pro (26H2)",
+                        "value": "win11-26h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (26H2)",
+                        "value": "win11-26h2-ent"
+                      },
+                      {
+                        "label": "Windows 11 Pro (25H2)",
+                        "value": "win11-25h2-pro"
+                      },
+                      {
+                        "label": "Windows 11 Enterprise (25H2)",
+                        "value": "win11-25h2-ent"
+                      }
+                    ]
+                  },
+                  "visible": true,
+                  "toolTip": "Choose Windows 11 Pro or Enterprise, version 26H2 or 25H2, subject to availability in your region."
+                },
+                {
+                  "name": "size",
+                  "type": "Microsoft.Compute.SizeSelector",
+                  "label": "VM size",
+                  "toolTip": "Select a compatible x64 Generation 2 VM size that supports Trusted Launch. Standard_E2s_v6 is recommended; availability depends on your region and subscription. Choose a size that supports Premium SSD managed disks for the OS disk.",
+                  "recommendedSizes": [
+                    "Standard_E2s_v6",
+                    "Standard_E4s_v6",
+                    "Standard_D2s_v6"
+                  ],
+                  "osPlatform": "Windows",
+                  "count": 1,
+                  "visible": true,
+                  "options": {
+                    "hideDiskTypeFilter": false
+                  }
+                }
+              ],
+              "visible": "[and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '5'))]"
+            }
+          ]
+        }
+      ]
+    },
+    "outputs": {
+      "kind": "ResourceGroup",
+      "resourceGroupId": "[steps('domainController').resourceScope.resourceGroup.id]",
+      "location": "[steps('domainController').resourceScope.location.name]",
+      "parameters": {
+        "location": "[steps('domainController').resourceScope.location.name]",
+        "domainName": "[steps('domainController').domainName]",
+        "netbiosName": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').netbiosName, '')]",
+        "dcName": "[steps('domainController').dcName]",
+        "dcOs": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').dcOs, '2025-datacenter-g2')]",
+        "dcSize": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').dcSize, 'Standard_E2s_v6')]",
+        "adminUsername": "[steps('domainController').adminUsername]",
+        "adminPassword": "[steps('domainController').adminPassword]",
+        "vnetCidr": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').vnetCidr, '10.10.0.0/16')]",
+        "dcPrivateIp": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').dcPrivateIp, '10.10.10.10')]",
+        "serversCount": "[if(equals(steps('servers').enabled, 'yes'), int(steps('servers').count), 0)]",
+        "server1ComputerName": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '1')), steps('servers').server1.computerName, '')]",
+        "server1Os": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '1')), steps('servers').server1.os, '')]",
+        "server1Size": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '1')), steps('servers').server1.size, '')]",
+        "server2ComputerName": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '2')), steps('servers').server2.computerName, '')]",
+        "server2Os": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '2')), steps('servers').server2.os, '')]",
+        "server2Size": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '2')), steps('servers').server2.size, '')]",
+        "server3ComputerName": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '3')), steps('servers').server3.computerName, '')]",
+        "server3Os": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '3')), steps('servers').server3.os, '')]",
+        "server3Size": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '3')), steps('servers').server3.size, '')]",
+        "server4ComputerName": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '4')), steps('servers').server4.computerName, '')]",
+        "server4Os": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '4')), steps('servers').server4.os, '')]",
+        "server4Size": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '4')), steps('servers').server4.size, '')]",
+        "server5ComputerName": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '5')), steps('servers').server5.computerName, '')]",
+        "server5Os": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '5')), steps('servers').server5.os, '')]",
+        "server5Size": "[if(and(equals(steps('servers').enabled, 'yes'), greaterOrEquals(coalesce(steps('servers').count, '0'), '5')), steps('servers').server5.size, '')]",
+        "clientsCount": "[if(equals(steps('clients').enabled, 'yes'), int(steps('clients').count), 0)]",
+        "client1ComputerName": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '1')), steps('clients').client1.computerName, '')]",
+        "client1Os": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '1')), steps('clients').client1.os, '')]",
+        "client1Size": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '1')), steps('clients').client1.size, '')]",
+        "client2ComputerName": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '2')), steps('clients').client2.computerName, '')]",
+        "client2Os": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '2')), steps('clients').client2.os, '')]",
+        "client2Size": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '2')), steps('clients').client2.size, '')]",
+        "client3ComputerName": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '3')), steps('clients').client3.computerName, '')]",
+        "client3Os": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '3')), steps('clients').client3.os, '')]",
+        "client3Size": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '3')), steps('clients').client3.size, '')]",
+        "client4ComputerName": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '4')), steps('clients').client4.computerName, '')]",
+        "client4Os": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '4')), steps('clients').client4.os, '')]",
+        "client4Size": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '4')), steps('clients').client4.size, '')]",
+        "client5ComputerName": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '5')), steps('clients').client5.computerName, '')]",
+        "client5Os": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '5')), steps('clients').client5.os, '')]",
+        "client5Size": "[if(and(equals(steps('clients').enabled, 'yes'), greaterOrEquals(coalesce(steps('clients').count, '0'), '5')), steps('clients').client5.size, '')]",
+        "dsrmPassword": "[if(or(not(coalesce(steps('domainController').existingLab, false)), coalesce(steps('domainController').deployDc2, false)), steps('domainController').dsrmPassword, '')]",
+        "clientLicenseConfirmed": "[and(equals(steps('clients').enabled, 'yes'), coalesce(steps('clients').licenseConfirmed, false))]",
+        "windowsServerHybridBenefit": "[coalesce(steps('domainController').windowsServerHybridBenefit, false)]",
+        "existingLab": "[coalesce(steps('domainController').existingLab, false)]",
+        "bastionSubnetCidr": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').bastionSubnetCidr, '10.10.3.0/26')]",
+        "tier0Cidr": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').tier0Cidr, '10.10.10.0/24')]",
+        "tier1Cidr": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').tier1Cidr, '10.10.1.0/24')]",
+        "tier2Cidr": "[if(not(coalesce(steps('domainController').existingLab, false)), steps('domainController').tier2Cidr, '10.10.2.0/24')]",
+        "deployDc2": "[coalesce(steps('domainController').deployDc2, false)]",
+        "dc2Name": "[if(coalesce(steps('domainController').deployDc2, false), steps('domainController').dc2Name, 'DC2')]",
+        "dc2PrivateIp": "[if(coalesce(steps('domainController').deployDc2, false), steps('domainController').dc2PrivateIp, '10.10.10.11')]",
+        "dc2Os": "[if(coalesce(steps('domainController').deployDc2, false), steps('domainController').dc2Os, '2025-datacenter-g2')]",
+        "dc2Size": "[if(coalesce(steps('domainController').deployDc2, false), steps('domainController').dc2Size, 'Standard_E2s_v6')]"
+      }
+    }
+  }
+}

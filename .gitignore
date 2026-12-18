@@ -1,0 +1,6 @@
+.vs/
+.vscode/
+*.user
+*.suo
+*.parameters.local.json
+.env
